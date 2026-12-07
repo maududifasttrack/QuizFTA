@@ -127,7 +127,7 @@ function bgmSave(){try{localStorage.setItem('bgm',JSON.stringify({vol:BG.vol,mut
 function bgmMute(){if(!BG.a)return;BG.mute=!(BG.mute||BG.vol===0);if(!BG.mute&&BG.vol===0)BG.vol=.2;BG.a.volume=BG.vol;BG.a.muted=BG.mute;bgmSave();bgmUI()}
 function bgmVol(v){if(!BG.a)return;BG.vol=v/100;BG.mute=v==0;BG.a.volume=BG.vol;BG.a.muted=BG.mute;bgmSave();bgmUI()}
 function bgmPlay(){bgmInit();$('#au').hidden=false;bgmUI();if(!BG.a.paused)return;
- const p=BG.a.play();if(p&&p.catch)p.catch(()=>{const ev=['click','touchstart','keydown'],f=()=>{ev.forEach(e=>document.removeEventListener(e,f));if(view==='q')BG.a.play().catch(()=>{})};ev.forEach(e=>document.addEventListener(e,f))})}
+ const p=BG.a.play();if(p&&p.catch)p.catch(()=>{const ev=['click','touchstart','keydown'],f=()=>{ev.forEach(e=>document.removeEventListener(e,f));if(view==='q'||view==='done')BG.a.play().catch(()=>{})};ev.forEach(e=>document.addEventListener(e,f))})}
 function bgmStop(){if(BG.a)BG.a.pause();$('#au').hidden=true}
 /* bunyi kesan (dijana dengan WebAudio, ikut mute) */
 let AC=null,streak=0,fxT=null;
@@ -242,7 +242,7 @@ function showDone(n){bgmStop();show(`<div class="card" style="text-align:center;
 async function submit(){view='done';show('<div class="card" style="text-align:center"><h2>Menghantar jawapan...</h2></div>');const n=G.filter(x=>!['essay','info'].includes(x.type||'mcq')).length;let ok=true;try{await api('asub',{id:T,name:me.name,score:me.score,ok:me.ok||0,total:n,ess:me.ess||[]})}catch(e){ok=false}
  if(!ok){show('<h2>Gagal menghantar</h2><div class="card">Semak sambungan internet anda. Jawapan anda masih disimpan.</div><button onclick="submit()">Hantar semula</button>');return}
  save({submitted:true,n,t0:0});showDone(n)}
-function doneScreen(){bgmStop();view='done';show(`<div class="hero"><div class="av">✓</div><h2>Anda sudah siap</h2><p>Skor anda <b style="color:#fff">${me.score}</b></p><div class="wait"><span class="dots"><i></i><i></i><i></i></span>Tunggu cikgu menamatkan kuiz</div></div>`)}
+function doneScreen(){bgmPlay();view='done';show(`<div class="hero"><div class="av">✓</div><h2>Anda sudah siap</h2><p>Skor anda <b style="color:#fff">${me.score}</b></p><div class="wait"><span class="dots"><i></i><i></i><i></i></span>Tunggu cikgu menamatkan kuiz</div></div>`)}
 async function result(){bgmStop();
  const E=Object.entries((await api('result',{pin})).players||{}).sort((a,b)=>b[1].score-a[1].score);
  const r=E.findIndex(e=>e[0]===pid)+1;
