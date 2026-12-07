@@ -1,18 +1,20 @@
 <!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuiz Live</title>
 <style>
-:root{--bg:#f5eee4;--m:#7a1230;--l:#e3d6c4;--t:#2b1a1f}
-*{box-sizing:border-box}body{margin:0;font:17px system-ui,sans-serif;background:var(--bg);color:var(--t)}
+:root{--bg:#f9f9f9;--m:#ea7c1e;--m2:#a8560f;--b:#1d4f91;--l:#e4e4e7;--t:#0b0b1a;--k:#0a0d12}
+*{box-sizing:border-box}body{margin:0;font:17px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--t)}
+.top{background:#fff;border-bottom:2px solid var(--m);padding:12px 20px;font-weight:700;color:var(--b);box-shadow:0 2px 8px #0000000d}
 main{max-width:560px;margin:auto;padding:20px}
-button{background:var(--m);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;cursor:pointer}
+button{background:linear-gradient(135deg,var(--m),var(--m2));color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer}
 input{font:inherit;padding:12px;border:1px solid var(--l);border-radius:10px;width:100%;margin:6px 0;background:#fff}
-.card{background:#fff;border:1px solid var(--l);border-radius:12px;padding:14px;margin:10px 0}
+input:focus,select:focus,textarea:focus{outline:2px solid #ea7c1e66;border-color:var(--m)}
+.card{background:#fff;border:1px solid var(--l);border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0000000a}
 .bar{height:10px;background:var(--l);border-radius:5px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--m)}
 .o{display:block;width:100%;margin:8px 0;padding:16px;text-align:left;font-size:18px}
-.c0{background:#7a1230}.c1{background:#1f5f8b}.c2{background:#a86a12}.c3{background:#2e7d5b}
+.c0{background:#ea7c1e}.c1{background:#1d4f91}.c2{background:#1f2430}.c3{background:#6b7280}
 .row{display:flex;justify-content:space-between}
-.stem{font-size:20px;font-weight:600;margin:12px 0}.stem img,.o img{max-width:100%;height:auto}.stem p{margin:6px 0}math{font-size:1.15em}
 select{font:inherit;padding:10px;border:1px solid var(--l);border-radius:10px;background:#fff}
-</style></head><body><main id="app"></main>
+.stem{font-size:20px;font-weight:600;margin:12px 0}.stem img,.o img{max-width:100%;height:auto}.stem p{margin:6px 0}math{font-size:1.15em}
+</style></head><body><div class="top">Fast Track Academy</div><main id="app"></main>
 <script>
 const Q=new URLSearchParams(location.search);
 let U=Q.get('u')||'',pin=Q.get('pin')||'',T=Q.get('t')||'';
