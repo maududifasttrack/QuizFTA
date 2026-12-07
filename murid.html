@@ -10,6 +10,8 @@ body{margin:0;font:17px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sa
 .top img{height:30px;display:block}
 .top .tag{margin-left:auto;font-size:13px;font-weight:600;color:var(--b);background:var(--bl);border-radius:20px;padding:4px 12px}
 main{max-width:560px;margin:auto;padding:20px 18px 40px}
+.qs{display:block}
+@media(min-width:900px){main.wide{max-width:1180px}.qs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.qs .stem{margin:0;position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto;font-size:22px}.qs .an>:first-child{margin-top:0}}
 h2{margin:6px 0 12px;color:var(--bd);letter-spacing:-.01em}
 button{background:linear-gradient(135deg,var(--b),var(--bd));color:#fff;border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 3px 0 #052b4d;transition:transform .08s,box-shadow .08s}
 button:active{transform:translateY(2px);box-shadow:0 1px 0 #052b4d}
@@ -79,7 +81,7 @@ let ldN=0,ldT=null;
 function ldOn(imm,msg){ldN++;if(msg)$('#ldm').textContent=msg;if(ldN>1)return;const f=()=>{$('#ld').classList.add('on');$('#tp').classList.add('on')};imm?f():ldT=setTimeout(f,150)}
 function ldOff(){ldN=Math.max(0,ldN-1);if(ldN)return;clearTimeout(ldT);$('#ld').classList.remove('on');$('#tp').classList.remove('on');$('#ldm').textContent='Sila tunggu...'}
 const api=async(a,d={},q)=>{if(!q)ldOn();try{const r=await fetch(U,{method:'POST',body:JSON.stringify({a,...d})}).then(x=>x.json());if(r.error)throw new Error(r.error);return r}finally{if(!q)ldOff()}};
-const show=h=>{$('#app').innerHTML=h;window.scrollTo(0,0)};
+const show=h=>{$('#app').classList.remove('wide');$('#app').innerHTML=h;window.scrollTo(0,0)};
 const KEY='prog_'+(T||pin);
 function save(x){try{localStorage.setItem(KEY,JSON.stringify({name:me.name,score:me.score,i:me.i,ok:me.ok||0,ess:me.ess||[],t0,...x}))}catch(e){}}
 function loadSaved(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
@@ -151,7 +153,8 @@ function ask(r0){
  else if(t==='match'){const P=Object.values(q.pairs),R=sh(P.map(p=>p.r),Math.random);b=P.map((p,k)=>`<div class="card row" style="align-items:center;gap:10px"><span style="flex:1">${esc(p.l)}</span><select id="m${k}" style="flex:1"><option value="">Pilih...</option>${R.map(r=>`<option>${esc(r)}</option>`).join('')}</select></div>`).join('')+'<button style="width:100%" onclick="ans(0)">Hantar</button>'}
  else if(t==='info')b='<button style="width:100%" onclick="ans(0)">Seterusnya</button>';
  else b='<textarea id="e" rows="6" placeholder="Taip jawapan anda"></textarea><br><br><button style="width:100%" onclick="ans(0)">Hantar</button>';
- show(`<div class="row"><span class="pill">${t==='info'?'Maklumat':'Soalan '+no+' / '+nq}</span><span class="pill s">Skor ${me.score}</span></div>${t==='info'||!timed?'':'<div class="bar"><i id="tb" style="width:100%"></i></div>'}<div class="stem">${rt(q,q.q)}</div>${b}`);
+ show(`<div class="row"><span class="pill">${t==='info'?'Maklumat':'Soalan '+no+' / '+nq}</span><span class="pill s">Skor ${me.score}</span></div>${t==='info'||!timed?'':'<div class="bar"><i id="tb" style="width:100%"></i></div>'}<div class="qs"><div class="stem">${rt(q,q.q)}</div><div class="an">${b}</div></div>`);
+ $('#app').classList.add('wide');
  clearInterval(qt);
  if(t!=='info'&&timed)qt=setInterval(()=>{const l=tot-(Date.now()-t0)/1000;const x=$('#tb');if(x){x.style.width=Math.max(0,l/tot*100)+'%';x.classList.toggle('low',l/tot<.25)}if(l<=0)ans(-1)},100)}
 async function ans(j){
