@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuiz Live</title>
+<style>
+:root{--bg:#f5eee4;--m:#7a1230;--l:#e3d6c4;--t:#2b1a1f}
+*{box-sizing:border-box}body{margin:0;font:17px system-ui,sans-serif;background:var(--bg);color:var(--t)}
+main{max-width:560px;margin:auto;padding:20px}
+button{background:var(--m);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;cursor:pointer}
+input{font:inherit;padding:12px;border:1px solid var(--l);border-radius:10px;width:100%;margin:6px 0;background:#fff}
+.card{background:#fff;border:1px solid var(--l);border-radius:12px;padding:14px;margin:10px 0}
+.bar{height:10px;background:var(--l);border-radius:5px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--m)}
+.o{display:block;width:100%;margin:8px 0;padding:16px;text-align:left;font-size:18px}
+.c0{background:#7a1230}.c1{background:#1f5f8b}.c2{background:#a86a12}.c3{background:#2e7d5b}
+.row{display:flex;justify-content:space-between}
+.stem{font-size:20px;font-weight:600;margin:12px 0}.stem img,.o img{max-width:100%;height:auto}.stem p{margin:6px 0}math{font-size:1.15em}
+select{font:inherit;padding:10px;border:1px solid var(--l);border-radius:10px;background:#fff}
+</style></head><body><main id="app"></main>
+<script>
+const Q=new URLSearchParams(location.search);
+let U=Q.get('u')||'',pin=Q.get('pin')||'',T=Q.get('t')||'';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async(a,d={})=>{const r=await fetch(U,{method:'POST',body:JSON.stringify({a,...d})}).then(x=>x.json());if(r.error)throw new Error(r.error);return r};
+const show=h=>$('#app').innerHTML=h;
+const KEY='prog_'+(T||pin);
+function save(x){try{localStorage.setItem(KEY,JSON.stringify({name:me.name,score:me.score,i:me.i,ok:me.ok||0,ess:me.ess||[],t0,...x}))}catch(e){}}
+function loadSaved(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+let pid=null,g=null,me={name:'',score:0,i:0,done:false},view='',lock=false,t0=0,tm=null,qt=null;
+function joinScreen(){show(`<h2>Sertai kuiz</h2><input id="nm" placeholder="Nama anda" maxlength="30"><button onclick="join()">Masuk</button><p id="err" style="color:#c0392b"></p>`)}
+async function join(){
+ const name=$('#nm').value.trim();if(!name)return $('#err').textContent='Isi nama anda.';
+ if(T){const r=await api('aget',{id:T}).catch(e=>({error:e.message}));if(r.error)return $('#err').textContent=r.error;g=r.questions;me={name,score:0,i:0,done:false,ok:0};return ask()}
+ const st=(await api('status',{pin}).catch(()=>({}))).status;
+ if(!st||st==='ended')return $('#err').textContent='Pautan tidak sah atau kuiz sudah tamat.';
+ pid=Math.random().toString(36).slice(2,9);me={name,score:0,i:0,done:false};
+ try{await api('join',{pin,id:pid,name})}catch(e){return $('#err').textContent='Gagal masuk. Cuba lagi.'}localStorage.setItem('pid_'+pin,pid);loop()}
+function loop(){clearInterval(tm);tm=setInterval(tick,2500);tick()}
+async function tick(){
+ const st=(await api('status',{pin}).catch(()=>({}))).status;if(!st)return;
+ if(st==='lobby'){if(view!=='lobby'){view='lobby';show(`<h2>Hai ${esc(me.name)}!</h2><div class="card">Anda sudah berada dalam lobi. Tunggu cikgu menekan Mula.</div>`)}}
+ else if(st==='playing'){
+  if(!g)g=(await api('q',{pin})).questions;
+  if(me.done&&!lock&&view!=='done')doneScreen();
+  else if(!me.done&&!lock&&view!=='q'){const sv=loadSaved();ask(sv&&sv.i===me.i?sv.t0:0)}}
+ else if(st==='ended'){clearInterval(tm);clearInterval(qt);result()}}
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const OKT=new Set('b i u sup sub br p div span img math mrow mi mn mo mfrac msup msub msubsup msqrt mroot munder mover munderover mtable mtr mtd mtext mmultiscripts mprescripts none'.split(' '));
+const OKA=new Set(['src','xmlns','display','mathvariant','accent','linethickness','style']);
+function clean(h){const t=document.createElement('template');t.innerHTML=h;
+ const walk=n=>{[...n.children].forEach(c=>{const tag=c.localName.toLowerCase();
+  if(!OKT.has(tag)){c.replaceWith(document.createTextNode(c.textContent));return}
+  [...c.attributes].forEach(a=>{const k=a.name.toLowerCase();if(!OKA.has(k)||(k==='style'&&!/^\s*text-align:\s*\w+;?\s*$/.test(a.value)))c.removeAttribute(a.name)});
+  if(tag==='img'){const u=c.getAttribute('src')||'';if(!/^(https:\/\/|data:image\/)/i.test(u)){c.remove();return}c.setAttribute('referrerpolicy','no-referrer')}
+  walk(c)})};
+ walk(t.content);return t.innerHTML}
+const rt=(q,h)=>q.h?clean(h):esc(h);
+const plain=q=>q.h?new DOMParser().parseFromString(q.q,'text/html').body.textContent.trim():q.q;
+function ask(r0){
+ const qs=Object.values(g),q=qs[me.i],t=q.type||'mcq',tot=q.time||20;view='q';lock=false;t0=r0||Date.now();save();
+ const nq=qs.filter(x=>x.type!=='info').length,no=qs.slice(0,me.i+1).filter(x=>x.type!=='info').length;
+ let b='';
+ if(t==='mcq')b=Object.values(q.opts).map((o,j)=>`<button class="o c${j%4}" onclick="ans(${j})">${'ABCDEF'[j]}. ${rt(q,o)}</button>`).join('');
+ else if(t==='match'){const P=Object.values(q.pairs),R=shuf(P.map(p=>p.r));b=P.map((p,k)=>`<div class="card row" style="align-items:center;gap:10px"><span style="flex:1">${esc(p.l)}</span><select id="m${k}" style="flex:1"><option value="">Pilih...</option>${R.map(r=>`<option>${esc(r)}</option>`).join('')}</select></div>`).join('')+'<button onclick="ans(0)">Hantar</button>'}
+ else if(t==='info')b='<button onclick="ans(0)">Seterusnya</button>';
+ else b='<textarea id="e" rows="6" style="width:100%;font:inherit;padding:10px;border:1px solid var(--l);border-radius:10px" placeholder="Taip jawapan anda"></textarea><br><br><button onclick="ans(0)">Hantar</button>';
+ show(`<div class="row"><b>${t==='info'?'Maklumat':'Soalan '+no+' / '+nq}</b><b>Skor ${me.score}</b></div>${t==='info'?'':'<div class="bar"><i id="tb" style="width:100%"></i></div>'}<div class="stem">${rt(q,q.q)}</div>${b}`);
+ clearInterval(qt);
+ if(t!=='info')qt=setInterval(()=>{const l=tot-(Date.now()-t0)/1000;const x=$('#tb');if(x)x.style.width=Math.max(0,l/tot*100)+'%';if(l<=0)ans(-1)},100)}
+async function ans(j){
+ if(lock)return;lock=true;clearInterval(qt);
+ const qs=Object.values(g),q=qs[me.i],t=q.type||'mcq',tot=q.time||20,left=Math.max(0,tot-(Date.now()-t0)/1000);
+ let frac=0,wait=1300;
+ if(t==='mcq'){frac=j===q.ans?1:0;document.querySelectorAll('.o').forEach((b,k)=>{b.disabled=true;if(k===q.ans)b.style.outline='4px solid #2e9e5b';else if(k===j)b.style.outline='4px solid #c0392b'})}
+ else if(t==='match'){const P=Object.values(q.pairs);let c=0;P.forEach((p,k)=>{const s=$('#m'+k);if(!s)return;const ok=s.value===p.r;if(ok)c++;s.disabled=true;s.style.outline='3px solid '+(ok?'#2e9e5b':'#c0392b');if(!ok)s.parentNode.append(' → '+p.r)});frac=c/P.length;wait=2500}
+ else if(t==='info'){wait=0}
+ else{(me.ess=me.ess||[]).push({q:plain(q),a:($('#e')?.value||'').slice(0,500)});wait=0}
+ if(t!=='essay'&&t!=='info'){if(frac>0)me.score+=Math.round(frac*(500+500*left/tot));if(frac===1)me.ok=(me.ok||0)+1}
+ me.i++;me.done=me.i>=qs.length;save({t0:0});
+ if(!T)api('prog',{pin,id:pid,score:me.score,i:me.i,done:me.done,ess:me.ess}).catch(()=>{});
+ await new Promise(r=>setTimeout(r,wait));
+ lock=false;if(me.done){T?submit():doneScreen()}else ask()}
+function showDone(n){show(`<h2>Tugasan selesai</h2><div class="card">Betul: <b>${me.ok||0}</b> daripada ${n}<br>Mata: <b>${me.score}</b>${(me.ess||[]).length?'<br><small>Soalan esei akan disemak oleh cikgu.</small>':''}</div><button onclick="localStorage.removeItem(KEY);location.reload()">Murid lain</button>`)}
+async function submit(){view='done';show('<h2>Menghantar jawapan...</h2>');const n=Object.values(g).filter(x=>!['essay','info'].includes(x.type||'mcq')).length;let ok=true;try{await api('asub',{id:T,name:me.name,score:me.score,ok:me.ok||0,total:n,ess:me.ess||[]})}catch(e){ok=false}
+ if(!ok){show('<h2>Gagal menghantar</h2><div class="card">Semak sambungan internet anda. Jawapan anda masih disimpan.</div><button onclick="submit()">Hantar semula</button>');return}
+ save({submitted:true,n,t0:0});showDone(n)}
+function doneScreen(){view='done';show(`<h2>Anda sudah siap</h2><div class="card">Skor anda: <b>${me.score}</b><br>Tunggu cikgu menamatkan kuiz untuk lihat pemenang.</div>`)}
+async function result(){
+ const E=Object.entries((await api('result',{pin})).players||{}).sort((a,b)=>b[1].score-a[1].score);
+ const r=E.findIndex(e=>e[0]===pid)+1;
+ show(`<h2>Pemenang</h2>`+E.slice(0,3).map((e,i)=>`<div class="card"><span style="font-size:28px">${['🥇','🥈','🥉'][i]}</span> <b>${esc(e[1].name)}</b>, ${e[1].score} mata</div>`).join('')+`<div class="card">Kedudukan anda: <b>#${r}</b> daripada ${E.length}, skor ${me.score}</div>`)}
+(async()=>{
+ if(T&&U){const sv=loadSaved();if(sv&&sv.name){
+  if(sv.submitted){me={name:sv.name,score:sv.score,ok:sv.ok,ess:sv.ess};return showDone(sv.n)}
+  const r=await api('aget',{id:T}).catch(e=>({error:e.message}));
+  if(r.error)return show(`<h2>${esc(r.error)}</h2>`);
+  g=r.questions;me={name:sv.name,score:sv.score,i:sv.i,ok:sv.ok,ess:sv.ess,done:false};
+  if(me.i>=Object.values(g).length)return submit();
+  return ask(sv.t0||0)}}
+ const s=localStorage.getItem('pid_'+pin);
+ if(pin&&U&&s){const p=(await api('me',{pin,id:s}).catch(()=>({}))).player;if(p){pid=s;me=p;return loop()}}
+ ((pin||T)&&U)?joinScreen():show('<h2>Pautan tidak lengkap</h2><div class="card">Sila buka pautan kuiz yang diberikan oleh cikgu.</div>')})();
+</script></body></html>
